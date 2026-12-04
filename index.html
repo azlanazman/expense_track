@@ -2279,6 +2279,44 @@
     .chk-cb:active { transform: translateY(3px); box-shadow: none; }
     .chk-cb.paid { transform: translateY(3px); box-shadow: none; }
     .chk-cb.needs, .chk-cb.calc-cb { box-shadow: none; }
+
+    /* ── Wider screens: tablet column (768px) and desktop side bar (1024px). See project doc 17.
+       Everything here sits inside min-width queries so the phone layout is not touched. ── */
+    .nav-brand, .nav-mail, .nav-add-label { display: none; }
+
+    @media (min-width: 768px) {
+      :root { --col: 640px; }
+      .screen, .sub-page > * { width: 100%; max-width: var(--col); margin-left: auto; margin-right: auto; }
+      .pk-dial svg { max-width: 420px; margin: 0 auto; }
+      .bottom-nav { padding-left: max(8px, calc((100% - var(--col)) / 2)); padding-right: max(8px, calc((100% - var(--col)) / 2)); }
+      .fab { right: max(20px, calc((100% - var(--col)) / 2 + 20px)); }
+    }
+
+    @media (min-width: 1024px) {
+      :root { --col: 720px; --side: 232px; }
+      #app { padding-left: var(--side); }
+      .screen { padding-top: 12px; padding-bottom: 40px; }
+      .sub-page { left: var(--side); }
+      .sub-page-hdr { padding-top: 26px; }
+      .toast { bottom: 28px; left: calc(50% + var(--side) / 2); }
+      body:has(#screen-login:not([style*="none"])) .toast { left: 50%; }
+      .fab { bottom: 28px; right: max(20px, calc((100% - var(--side) - var(--col)) / 2 + 20px)); }
+
+      .bottom-nav { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; top: 0; right: auto; width: var(--side); padding: 22px 14px; border-top: 0; overflow-y: auto; }
+      .nav-brand { display: flex; align-items: center; gap: 10px; order: -2; padding: 0 6px 18px; color: #fff; font-size: var(--fs-title); font-weight: 800; }
+      .nav-brand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14); }
+      .nav-add-slot { order: -1; height: auto; margin-bottom: 18px; }
+      .nav-add { position: static; transform: none; width: 100%; height: 50px; border-radius: 14px; display: flex; align-items: center; gap: 6px; padding: 0 10px; color: var(--on-accent); box-shadow: 0 4px 0 var(--yel-edge); }
+      .nav-add:active { transform: translateY(4px); box-shadow: 0 0 0 var(--yel-edge); }
+      .nav-add:focus-visible { outline-offset: 3px; }
+      .nav-add svg { width: 32px; height: 32px; flex-shrink: 0; }
+      .nav-add-label { display: block; font-size: var(--fs-body); font-weight: 800; }
+      .nav-badge { left: auto; right: 12px; top: 14px; box-shadow: none; }
+      .nav-item { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 12px; font-size: var(--fs-body); }
+      .nav-item.on { background: rgba(255, 255, 255, 0.07); }
+      .nav-item:focus-visible { border-radius: 12px; }
+      .nav-mail { display: block; margin-top: auto; padding: 24px 6px 0; font-size: var(--fs-small); font-weight: 600; color: var(--nav-ink); overflow-wrap: anywhere; }
+    }
   </style>
 </head>
 
@@ -2846,6 +2884,7 @@
 
     <!-- Bottom navigation -->
     <nav class="bottom-nav" id="bottom-nav" aria-label="Main">
+      <div class="nav-brand"><img src="favicon.svg" alt="" width="34" height="34" />Expense Tracker</div>
       <button class="nav-item" id="nav-insights" type="button">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round">
@@ -2868,6 +2907,7 @@
             <g fill="#8A5C00" transform="translate(2.6 2.6)"><rect x="17" y="26.5" width="28" height="9" rx="4.5" /><rect x="26.5" y="17" width="9" height="28" rx="4.5" /></g>
             <g fill="#181B1F"><rect x="17" y="26.5" width="28" height="9" rx="4.5" /><rect x="26.5" y="17" width="9" height="28" rx="4.5" /></g>
           </svg>
+          <span class="nav-add-label">Add expense</span>
         </button>
         <span class="nav-badge" id="nav-badge" hidden aria-label="Captured payments to review">0</span>
       </div>
@@ -2888,6 +2928,7 @@
         </svg>
         Settings
       </button>
+      <div class="nav-mail" id="nav-mail"></div>
     </nav>
 
     <!-- Add expense: bottom sheet opened by the round + in the nav bar (js/add.js) -->
