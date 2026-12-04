@@ -5,7 +5,7 @@ import { auth, provider } from './firebase.js';
 import { currentUser, setCurrentUser, setUserSettings } from './state.js';
 import { DEFAULT_CATEGORIES, DEFAULT_PAYMENTS, showToast } from './helpers.js';
 import { fetchUserSettings, persistUserSettings } from './db.js';
-import { openAddSheet, closeAddSheet, isAddSheetOpen, clearAddState, openAddFromInbox } from './add.js';
+import { openAddSheet, closeAddSheet, isAddSheetOpen, isOwnAddPop, clearAddState, openAddFromInbox } from './add.js';
 import { refreshInbox, clearInboxState, hasInboxFlag, clearInboxFlag } from './inbox.js';
 import { clearCapture } from './capture.js';
 import { clearLogState } from './log.js';
@@ -46,13 +46,17 @@ export function showScreen(name) {
 }
 
 document.getElementById('nav-add').addEventListener('click', () => openAddSheet());
-document.getElementById('nav-insights').addEventListener('click', () => { initPocket(); showScreen('insights'); });
-document.getElementById('nav-report').addEventListener('click', () => { initReport(); showScreen('report'); });
-document.getElementById('nav-budget').addEventListener('click', () => { initBudget(); showScreen('budget'); });
-document.getElementById('nav-settings').addEventListener('click', () => { renderSettings(); showScreen('settings'); });
+// On wide screens the side bar stays visible beside a sub-page (Analysis, Checklist, templates), so leaving through it closes the page
+const closeSubPages = () => document.querySelectorAll('.sub-page.active').forEach(p => p.classList.remove('active'));
+
+document.getElementById('nav-insights').addEventListener('click', () => { closeSubPages(); initPocket(); showScreen('insights'); });
+document.getElementById('nav-report').addEventListener('click', () => { closeSubPages(); initReport(); showScreen('report'); });
+document.getElementById('nav-budget').addEventListener('click', () => { closeSubPages(); initBudget(); showScreen('budget'); });
+document.getElementById('nav-settings').addEventListener('click', () => { closeSubPages(); renderSettings(); showScreen('settings'); });
 
 // Intercept phone back button — close any open sub-page instead of leaving the app
 window.addEventListener('popstate', () => {
+  if (isOwnAddPop()) return;   // the Add sheet removing its own history entry: nothing underneath should close
   if (isAddSheetOpen()) { closeAddSheet(true); return; }   // back button closes the Add sheet first
   const openSubPage = document.querySelector('.sub-page.active');
   if (openSubPage) { openSubPage.classList.remove('active'); return; }
@@ -169,6 +173,7 @@ onAuthStateChanged(auth, async (user) => {
   if (user) {
     setCurrentUser(user);
     resetIdleTimer();
+    document.getElementById('nav-mail').textContent = user.email || '';
 
     if (user.email === DEMO_EMAIL) {
       const btn = document.getElementById('btn-demo-signin');
@@ -207,6 +212,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     setCurrentUser(null);
+    document.getElementById('nav-mail').textContent = '';
     clearTimeout(idleTimer);
     clearTimeout(warnTimer);
     clearAllFinancialState();

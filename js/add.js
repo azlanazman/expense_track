@@ -109,7 +109,15 @@ export function closeAddSheet(fromPopstate = false) {
   sheet.inert = true;
   trackKeyboard(false);
   if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
-  if (!fromPopstate && history.state && history.state.addSheet) history.back();
+  if (!fromPopstate && history.state && history.state.addSheet) { ownPop = true; history.back(); }
+}
+
+// True once for the popstate caused by closeAddSheet() itself (app.js ignores it)
+let ownPop = false;
+export function isOwnAddPop() {
+  const own = ownPop;
+  ownPop = false;
+  return own;
 }
 
 // Wipes anything typed (called on sign-out and when the tab is hidden)
