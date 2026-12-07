@@ -2282,7 +2282,7 @@
 
     /* ── Wider screens: tablet column (768px) and desktop side bar (1024px). See project doc 17.
        Everything here sits inside min-width queries so the phone layout is not touched. ── */
-    .nav-brand, .nav-mail, .nav-add-label { display: none; }
+    .nav-brand, .nav-mail, .nav-add-label, .acc-hdr-transfer { display: none; }
 
     @media (min-width: 768px) {
       :root { --col: 640px; }
@@ -2290,6 +2290,11 @@
       .pk-dial svg { max-width: 420px; margin: 0 auto; }
       .bottom-nav { padding-left: max(8px, calc((100% - var(--col)) / 2)); padding-right: max(8px, calc((100% - var(--col)) / 2)); }
       .fab { right: max(20px, calc((100% - var(--col)) / 2 + 20px)); }
+      /* Sheets sit inside the column, not across the whole window */
+      .bottom-sheet { left: max(0px, calc((100% - var(--col)) / 2)); right: max(0px, calc((100% - var(--col)) / 2)); }
+      .lim-sheet { width: 100%; max-width: var(--col); margin: 0 auto; }
+      .export-overlay { justify-content: center; }
+      .export-sheet { max-width: var(--col); }
     }
 
     @media (min-width: 1024px) {
@@ -2316,6 +2321,23 @@
       .nav-item.on { background: rgba(255, 255, 255, 0.07); }
       .nav-item:focus-visible { border-radius: 12px; }
       .nav-mail { display: block; margin-top: auto; padding: 24px 6px 0; font-size: var(--fs-small); font-weight: 600; color: var(--nav-ink); overflow-wrap: anywhere; }
+
+      /* Dialogs (phase B): every bottom sheet becomes a centred dialog */
+      .bottom-sheet { top: 50%; bottom: auto; left: 50%; right: auto; width: min(480px, calc(100% - 48px)); max-height: min(90dvh, 780px); overflow-y: auto; border-radius: var(--radius-lg); padding: 28px; transform: translate(-50%, -46%) scale(0.98); opacity: 0; transition: transform 0.18s ease, opacity 0.18s ease, visibility 0s linear 0.18s; }
+      .bottom-sheet.active { transform: translate(-50%, -50%); opacity: 1; box-shadow: 0 28px 70px -20px oklch(0.2 0.02 265 / 0.5), 0 4px 0 var(--edge); transition: transform 0.18s ease, opacity 0.18s ease, visibility 0s; }
+      .add-sheet { width: min(520px, calc(100% - 48px)); border-radius: var(--radius-lg); padding-top: 24px; }
+      .as-grab, .export-grabber { display: none; }
+      .lim-overlay { align-items: center; justify-content: center; }
+      .lim-sheet { width: min(440px, calc(100% - 48px)); max-width: none; margin: 0; border-radius: var(--radius-lg); padding: 28px; box-shadow: 0 28px 70px -20px oklch(0.2 0.02 265 / 0.5); }
+      .export-overlay { align-items: center; }
+      .export-sheet { width: min(440px, calc(100% - 48px)); max-width: none; border-radius: var(--radius-lg); padding: 24px 24px 22px; animation-name: export-fade; animation-duration: 0.2s; }
+      @media (prefers-reduced-motion: reduce) { .bottom-sheet, .bottom-sheet.active { transition: none; } }
+
+      /* Transfer: a button in the Accounts header instead of the floating one */
+      .fab, .fab.show { display: none; }
+      .acc-hdr-transfer { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: var(--fs-meta); font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 var(--yel-edge); }
+      .acc-hdr-transfer:active { transform: translateY(3px); box-shadow: none; }
+      .acc-hdr-transfer:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     }
   </style>
 </head>

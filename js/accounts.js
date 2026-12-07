@@ -105,7 +105,17 @@ export function renderAccounts() {
   reconBtn.style.cssText = 'font-size:var(--fs-meta);font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-line);padding:5px 12px;border-radius:999px;cursor:pointer';
   reconBtn.textContent = "Set today's balances";
   reconBtn.addEventListener('click', openReconcileSheet);
-  listHdr.appendChild(reconBtn);
+  // From 1024px up the floating Transfer button is hidden (index.html) and this one shows instead
+  const tfBtn = document.createElement('button');
+  tfBtn.type = 'button';
+  tfBtn.className = 'acc-hdr-transfer';
+  tfBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Transfer';
+  tfBtn.addEventListener('click', openTransferSheet);
+  const hdrBtns = document.createElement('div');
+  hdrBtns.style.cssText = 'display:flex;align-items:center;gap:8px';
+  hdrBtns.appendChild(reconBtn);
+  hdrBtns.appendChild(tfBtn);
+  listHdr.appendChild(hdrBtns);
   listSec.appendChild(listHdr);
   const listCard = document.createElement('div');
   listCard.className = 'acc-list';

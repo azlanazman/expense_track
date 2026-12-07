@@ -21,6 +21,7 @@ import { DEMO_EMAIL, seedDemoDataIfNeeded } from './demo.js';
 import { registerServiceWorker } from './pwa.js';
 import { appLockActive, lockOnAuth } from './applock.js';
 import { handleSharedIfAny, hasSharedFlag, purgeShared } from './share.js';
+import './dialogs.js';
 
 registerServiceWorker();   // installable app + offline shell (skipped on localhost, see pwa.js)
 if (!hasSharedFlag()) purgeShared();   // a shared screenshot is only meant to be picked up right away
