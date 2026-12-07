@@ -18,6 +18,9 @@ export function openCategoryLimitSheet(cat) {
   const titleEl = document.createElement('div');
   titleEl.className = 'sheet-title';
   titleEl.textContent = `${cat} — spending limit`;
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-modal', 'true');
+  sheet.setAttribute('aria-label', titleEl.textContent);
 
   const subEl = document.createElement('div');
   subEl.className = 'sheet-sub';

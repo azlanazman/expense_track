@@ -133,9 +133,18 @@ export function clearAddState() {
 
 // ── Keyboard avoidance (iOS keeps the layout viewport when the keyboard opens) ──
 
+const WIDE = window.matchMedia('(min-width: 1024px)');   // desktop: the sheet is a centred dialog (index.html)
 function onViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
+  if (WIDE.matches) {
+    // Centred dialog: stay centred in the visible area (an on-screen keyboard on a tablet in landscape), never pinned to the bottom
+    sheet.style.bottom = '';
+    sheet.style.top = (vv.offsetTop + vv.height / 2) + 'px';
+    sheet.style.maxHeight = Math.max(240, vv.height - 32) + 'px';
+    return;
+  }
+  sheet.style.top = '';
   const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
   sheet.style.bottom = kb + 'px';
   sheet.style.maxHeight = Math.max(240, vv.height - 12) + 'px';
@@ -151,6 +160,7 @@ function trackKeyboard(on) {
     vv.removeEventListener('resize', onViewport);
     vv.removeEventListener('scroll', onViewport);
     sheet.style.bottom = '';
+    sheet.style.top = '';
     sheet.style.maxHeight = '';
   }
 }

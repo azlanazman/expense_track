@@ -299,6 +299,8 @@ Active: `.nav-item.on`. Budget and Report maintain **independent** period state.
 
 **Phone back button:** Sub-pages call `history.pushState(null,'')` on open. `popstate` listener in `app.js` closes `.sub-page.active`. Covers: Settings → Budget Templates, Budget → Checklist.
 
+**Wide screens (desktop phase A; plan and state in project doc `17-desktop-view-requirements.md`):** under 768px is the phone layout. 768–1023px: the same layout in a centred `--col` column (640px), bottom bar kept. 1024px and up: `#bottom-nav` becomes a 232px dark side bar (brand, Add expense, four tabs, signed-in email), sub-pages open beside it, `--col` is 720px for now. All of these rules sit in the `min-width` blocks at the end of the `<style>`; keep new desktop rules there so the phone layout is not touched. `.nav-brand`, `.nav-mail` and `.nav-add-label` are hidden below 1024px. Because the side bar stays visible beside a sub-page, the nav handlers close any `.sub-page.active` first. Closing the Add sheet itself calls `history.back()`; `isOwnAddPop()` (`add.js`) makes the `popstate` listener ignore that one event so the page behind does not close too. Bottom sheets still span the whole window (phase B).
+
 ---
 
 ## Screen behaviour (non-obvious rules only)
