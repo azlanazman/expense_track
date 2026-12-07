@@ -73,6 +73,7 @@ function wireSubTabs() {
 
 async function switchSubTab(tab) {
   bdgState.subTab = tab;
+  document.getElementById('budget-body').dataset.tab = tab;   // lets the wide-screen CSS lay out each tab
   document.querySelectorAll('#budget-subtab-bar .rpt-tab').forEach(b =>
     b.classList.toggle('on', b.dataset.subtab === tab)
   );

@@ -2339,6 +2339,38 @@
       .acc-hdr-transfer:active { transform: translateY(3px); box-shadow: none; }
       .acc-hdr-transfer:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     }
+
+    /* ── Desktop phase C: onboarding stays a centred 520px column on tablets and desktops ── */
+    @media (min-width: 768px) {
+      #onboarding-overlay .ob-step { width: 100%; max-width: 520px; margin: 0 auto; }
+    }
+
+    /* ── Desktop phase C: two-column pages (1180px and up; between 1024 and 1179 the pages stay one 720px column) ──
+       Insights, Report › Summary, Budget Overview and Accounts, and Settings use CSS columns: the first column fills in
+       order and a forced break starts the second, so no markup or script has to change. Savings keeps one column,
+       with the pots two across. */
+    @media (min-width: 1180px) {
+      :root { --page: 1140px; }
+      .screen { max-width: var(--page); }
+
+      .pk-body, #rpt-body, #settings-body,
+      #budget-body[data-tab="overview"], #budget-body[data-tab="accounts"] { display: block; column-count: 2; column-gap: 24px; }
+      .pk-body > *, #rpt-body > *, #settings-body > *, #budget-body > * { break-inside: avoid; }
+      #rpt-body > *, #budget-body > * { margin-bottom: calc(var(--sp) * 18px); }
+      #settings-body > * { margin-bottom: calc(var(--sp) * 26px); }
+
+      .pk-top { column-span: all; }
+      .pk-body > .pk-list { break-before: column; }
+      #rpt-body > :nth-child(3),
+      #budget-body[data-tab="overview"] > :nth-child(4),
+      #budget-body[data-tab="accounts"] > :nth-child(3) { break-before: column; }
+
+      #budget-body[data-tab="savings"] section > div { display: grid !important; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }   /* !important: savings.js sets this div's layout inline */
+
+      /* Controls that would otherwise stretch across the whole page */
+      .pg-hdr .stepper, .rpt-tab-bar, .seg-2.rpt-view { max-width: 520px; }
+      #rpt-pane-tx { max-width: 760px; }
+    }
   </style>
 </head>
 
