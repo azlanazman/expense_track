@@ -4,7 +4,10 @@
 // Memory only: cleared on sign-out and when the tab is hidden, like all financial data.
 import { currentUser } from './state.js';
 import { fetchInbox, deleteInboxItem } from './db.js';
-import { DEMO_EMAIL } from './demo.js';
+import { looksLikeSecurityCode } from './receiptparse.js';
+import { showToast } from './helpers.js';
+
+const MANY = 30;   // more than this waiting at once is unusual: the capture key may have leaked
 
 let items = [];
 
@@ -18,14 +21,22 @@ function paint() {
   const n = items.length;
   if (badge) { badge.hidden = n === 0; badge.textContent = n > 9 ? '9+' : String(n); }
   if (banner) banner.hidden = n === 0;
-  if (bannerText) bannerText.textContent = `${n} captured payment${n === 1 ? '' : 's'} to review`;
+  if (bannerText) bannerText.textContent = `${n} captured payment${n === 1 ? '' : 's'} to review` +
+    (n > MANY ? ' · unusually many: if these are not yours, make a new key in Settings' : '');
 }
 
 export async function refreshInbox() {
-  if (!currentUser || currentUser.email === DEMO_EMAIL) { items = []; paint(); return items; }
+  if (!currentUser) { items = []; paint(); return items; }
   try {
-    items = (await fetchInbox(currentUser.uid))
-      .filter(i => i && typeof i.text === 'string')
+    const all = (await fetchInbox(currentUser.uid)).filter(i => i && typeof i.text === 'string');
+    // Bank messages that carry a one-time code can slip through the phone's "contains RM" filter: never keep them
+    const codes = all.filter(i => looksLikeSecurityCode(`${i.title || ''}\n${i.text}`));
+    if (codes.length) {
+      const gone = await Promise.allSettled(codes.map(i => deleteInboxItem(i.id)));
+      const n = gone.filter(r => r.status === 'fulfilled').length;
+      if (n) showToast(`Deleted ${n} captured message${n === 1 ? '' : 's'} with a security code`);
+    }
+    items = all.filter(i => !codes.includes(i))
       .sort((a, b) => String(a.receivedAt || '').localeCompare(String(b.receivedAt || '')));
   } catch (e) {
     console.error(e);   // rules not published yet, or offline: stay quiet

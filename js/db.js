@@ -1,5 +1,5 @@
 import {
-  collection, addDoc, query, where, orderBy, getDocs,
+  collection, addDoc, query, where, orderBy, limit, getDocs,
   doc, updateDoc, deleteDoc, setDoc, getDoc, serverTimestamp, writeBatch
 } from 'https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js';
 import { db } from './firebase.js';
@@ -212,7 +212,7 @@ export async function fetchAllExpenses(uid) {
 // ── Payment capture: inbox of notifications sent from the phone (see firestore.rules) ──
 
 export async function fetchInbox(uid) {
-  const snap = await getDocs(query(collection(db, 'inbox'), where('uid', '==', uid)));
+  const snap = await getDocs(query(collection(db, 'inbox'), where('uid', '==', uid), limit(200)));   // a flood cannot use up the read quota
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 
@@ -244,7 +244,7 @@ export async function deleteAllUserData(uid) {
     getDocs(query(collection(db, 'potTransactions'), where('uid', '==', uid))),
   ]);
 
-  // inbox and captureKeys are owner-only (the demo account is denied), so a refusal there is expected and ignored
+  // A refusal here (capture rules not published yet) must not stop the rest from being deleted
   let inboxDocs = [];
   try { inboxDocs = (await getDocs(query(collection(db, 'inbox'), where('uid', '==', uid)))).docs; } catch (_) { /* not allowed */ }
   const allDocs = [...expSnap.docs, ...tfSnap.docs, ...ptSnap.docs, ...inboxDocs];
@@ -271,5 +271,5 @@ export async function deleteAllUserData(uid) {
   finalBatch.delete(doc(db, 'accounts',        uid));
   finalBatch.delete(doc(db, 'savingsPots',     uid));
   await finalBatch.commit();
-  try { await deleteDoc(doc(db, 'captureKeys', uid)); } catch (_) { /* owner-only */ }
+  try { await deleteDoc(doc(db, 'captureKeys', uid)); } catch (_) { /* capture rules not published */ }
 }

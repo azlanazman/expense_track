@@ -7,13 +7,12 @@
 //
 // Usage (paste the whole file into the console, then call one of):
 //   await runRulesSmokeTest()                                         // as the user signed in to the app (e.g. your Google account)
-//   await runRulesSmokeTest({ email: 'demo@expense-track.app', password: 'TrackMoney!23' })  // demo identity
 //   await runRulesSmokeTest({ email: 'stranger@example.com', password: '<its password>' })  // must be fully denied
+//   (the old demo user, if it still exists in the test project, must now be fully denied too)
 //
-// Keep OWNERS / DEMO_EMAIL in sync with firestore.rules.
+// Keep OWNERS in sync with firestore.rules.
 async function runRulesSmokeTest(creds) {
   const OWNERS = ['mhdazlan.azman@gmail.com', 'irzazman@gmail.com'];
-  const DEMO_EMAIL = 'demo@expense-track.app';
 
   const appSrc = document.querySelector('script[type="module"][src*="app.js"]').src;
   const base = appSrc.replace('app.js', '');
@@ -39,9 +38,7 @@ async function runRulesSmokeTest(creds) {
     if (!user) { console.warn('Sign in to the app first (or pass { email, password }).'); return; }
   }
   const provider = user.providerData[0]?.providerId;
-  const allowed =
-    (provider === 'google.com' && user.emailVerified && OWNERS.includes(user.email)) ||
-    (provider === 'password' && user.email === DEMO_EMAIL);
+  const allowed = provider === 'google.com' && user.emailVerified && OWNERS.includes(user.email);
   const uid = user.uid;
   console.warn(`Testing as ${user.email} (${provider}) -> treated as ${allowed ? 'ALLOWED user' : 'STRANGER: everything must be denied'}`);
 
@@ -117,9 +114,9 @@ async function runRulesSmokeTest(creds) {
   await t('budgetMonth: malformed id rejected', false, () => setDoc(doc(db, 'budgetMonths', uid + '_junk'), { income: [], payments: [] }));
   await t('unknown collection rejected', false, () => setDoc(doc(db, 'random', 'x'), { a: 1 }));
 
-  // ── payment capture (captureKeys + inbox): the owner only; the demo account and strangers are denied ──
+  // ── payment capture (captureKeys + inbox): the owner only; strangers are denied ──
   const isOwnerUser = provider === 'google.com' && user.emailVerified && OWNERS.includes(user.email);
-  async function tOwner(name, expectAllow, fn) {   // like t(), but the demo account does not count as allowed
+  async function tOwner(name, expectAllow, fn) {   // like t(), kept apart for the capture rows
     let ok = false, err = '';
     try { await fn(); ok = true; } catch (e) { err = e.code || e.message; }
     const want = isOwnerUser && expectAllow;

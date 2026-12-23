@@ -1,4 +1,4 @@
-import { signInWithPopup, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+import { signInWithPopup, onAuthStateChanged, signOut }
   from 'https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js';
 
 import { auth, provider } from './firebase.js';
@@ -17,9 +17,8 @@ import { clearAccountsState } from './accounts.js';
 import { clearSavingsState } from './savings.js';
 import { clearAnalysisState, reopenAnalysis, initAnalysis } from './analysis.js';
 import { initOnboarding } from './onboarding.js';
-import { DEMO_EMAIL, seedDemoDataIfNeeded } from './demo.js';
 import { registerServiceWorker } from './pwa.js';
-import { appLockActive, lockOnAuth } from './applock.js';
+import { appLockActive, isLockOn, lockNow, lockOnAuth } from './applock.js';
 import { handleSharedIfAny, hasSharedFlag, purgeShared } from './share.js';
 import './dialogs.js';
 
@@ -96,15 +95,46 @@ document.addEventListener('expenses:changed', (e) => {
 
 const IDLE_MS = 15 * 60 * 1000;
 const WARN_MS = IDLE_MS - 60_000;
-let idleTimer, warnTimer;
+const K_ACTIVE = 'lastActive';   // time of the last tap or key, so closing the tab does not stop the clock
+let idleTimer, warnTimer, lastWrite = 0;
 
-function resetIdleTimer() {
+function markActive() {
+  const now = Date.now();
+  if (now - lastWrite < 5000) return;   // at most one write every 5 seconds
+  lastWrite = now;
+  try { localStorage.setItem(K_ACTIVE, String(now)); } catch (_) {}
+}
+function forgetActive() {
+  lastWrite = 0;
+  try { localStorage.removeItem(K_ACTIVE); } catch (_) {}
+}
+// How long ago anything was done in this app, in any tab. 0 when unknown (first run, or storage is blocked).
+function idleFor() {
+  try { const t = Number(localStorage.getItem(K_ACTIVE)); return t ? Date.now() - t : 0; } catch (_) { return 0; }
+}
+const sessionExpired = (user) => !isLockOn(user) && idleFor() >= IDLE_MS;
+
+function startIdleTimers() {
   clearTimeout(idleTimer);
   clearTimeout(warnTimer);
   if (!currentUser) return;
-  if (appLockActive()) return;   // installed app with the fingerprint lock on: stays signed in, the lock is the gate
-  warnTimer = setTimeout(() => showToast('Session expiring in 60 s — tap to stay'), WARN_MS);
-  idleTimer = setTimeout(() => { if (currentUser) signOut(auth); }, IDLE_MS);
+  const used = Math.min(Math.max(0, idleFor()), IDLE_MS);
+  warnTimer = setTimeout(() => {
+    if (!appLockActive() && idleFor() >= WARN_MS - 5000) showToast('Session expiring in 60 s — tap to stay');
+  }, Math.max(0, WARN_MS - used));
+  idleTimer = setTimeout(() => {
+    if (!currentUser) return;
+    const idle = idleFor();
+    if (idle > 0 && idle < IDLE_MS - 1000) { startIdleTimers(); return; }   // still in use in another tab
+    if (appLockActive()) lockNow();   // fingerprint lock on: stays signed in, the lock is the gate
+    else signOut(auth);
+  }, IDLE_MS - used);
+}
+
+function resetIdleTimer() {
+  if (!currentUser) return;
+  markActive();
+  startIdleTimers();
 }
 
 ['mousemove', 'keydown', 'touchstart', 'click'].forEach(evt =>
@@ -136,6 +166,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     clearAllFinancialState();
   } else {
+    if (sessionExpired(currentUser)) { signOut(auth); return; }   // timers may be paused while a tab is in the background
     const screen = sessionStorage.getItem('activeScreen');
     if      (screen === 'budget')   initBudget();
     else if (screen === 'report')   initReport();
@@ -149,39 +180,20 @@ document.addEventListener('visibilitychange', () => {
 // ── Auth ─────────────────────────────────────────────────────────────────────
 
 document.getElementById('btn-google-signin').addEventListener('click', async () => {
+  forgetActive();   // a fresh sign-in starts a fresh session
   try { await signInWithPopup(auth, provider); }
   catch (e) { console.error(e); showToast('Sign-in failed — please try again'); }
-});
-
-document.getElementById('btn-demo-signin').addEventListener('click', async () => {
-  const btn = document.getElementById('btn-demo-signin');
-  btn.disabled = true;
-  btn.textContent = 'Loading demo…';
-  try {
-    await signInWithEmailAndPassword(auth, DEMO_EMAIL, 'TrackMoney!23');
-  } catch (e) {
-    console.error(e);
-    showToast('Demo sign-in failed — please try again');
-    btn.disabled = false;
-    btn.textContent = 'Try Demo';
-  }
 });
 
 document.getElementById('btn-signout').addEventListener('click', () => signOut(auth));
 
 onAuthStateChanged(auth, async (user) => {
-  lockOnAuth(user);   // drops a lock that belongs to someone else, the demo account or a signed-out device
+  lockOnAuth(user);   // drops a lock that belongs to someone else or to a signed-out device
+  if (user && sessionExpired(user)) { await signOut(auth); return; }   // left closed for more than 15 minutes
   if (user) {
     setCurrentUser(user);
     resetIdleTimer();
     document.getElementById('nav-mail').textContent = user.email || '';
-
-    if (user.email === DEMO_EMAIL) {
-      const btn = document.getElementById('btn-demo-signin');
-      btn.disabled = true;
-      btn.textContent = 'Setting up demo…';
-      try { await seedDemoDataIfNeeded(user.uid); } catch (_) {}
-    }
 
     document.getElementById('screen-login').style.display = 'none';
     document.getElementById('app').style.display = '';
@@ -190,7 +202,7 @@ onAuthStateChanged(auth, async (user) => {
       settings = await loadUserSettings();
     } catch (e) {
       console.error(e);
-      // Firestore rules only admit the owner's Google accounts and the demo account.
+      // Firestore rules only admit the owner's Google accounts.
       if (e && e.code === 'permission-denied') {
         showToast('This account is not authorised to use this app');
         await signOut(auth);
@@ -213,6 +225,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     setCurrentUser(null);
+    forgetActive();
     document.getElementById('nav-mail').textContent = '';
     clearTimeout(idleTimer);
     clearTimeout(warnTimer);

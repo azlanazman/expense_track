@@ -3,9 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ══ Who may use this database ═══════════════════════════════════════════
-    // Two kinds of user, both limited to documents under their OWN uid:
-    //   owner : signed in with Google, verified email, email on the list below
-    //   demo  : the public "Try Demo" email/password account
+    // Only the owner: signed in with Google, verified email, email on the list
+    // below, and only documents under their OWN uid.
     // Everyone else (any other Google account, any other email/password
     // account) is denied everything by the catch-all at the bottom.
     // The same file is used for the test and production projects, so the
@@ -20,13 +19,8 @@ service cloud.firestore {
           'irzazman@gmail.com'
         ];
     }
-    function isDemo() {
-      return request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'password'
-        && request.auth.token.email == 'demo@expense-track.app';
-    }
     function isAllowedUser() {
-      return isOwner() || isDemo();
+      return isOwner();
     }
     function ownsUid(uid) {
       return isAllowedUser() && request.auth.uid == uid;

@@ -2,7 +2,7 @@
 
 A mobile-first personal expense tracker. Vanilla HTML/CSS/JS (ES modules, no build step), Firebase Auth + Firestore, hosted on GitHub Pages.
 
-Live: https://azlanazman.github.io/expense_track/ (use "Try Demo" to look around).
+Live: https://azlanazman.github.io/expense_track/.
 
 ## Screens
 
@@ -26,7 +26,7 @@ GitHub Pages serves the `main` branch (root). Push or merge to `main` and the si
 
 ## Setting up a fresh Firebase project
 
-1. Create a Firebase project; enable Firestore, Google sign-in and (for the demo) Email/Password.
+1. Create a Firebase project; enable Firestore and Google sign-in.
 2. Put the web app config in `js/firebase.js` (`PROD_CONFIG` / `TEST_CONFIG`).
 3. Add your Pages domain and `localhost` to Authentication → Authorised domains.
 4. Publish `firestore.rules` and deploy `firestore.indexes.json` (`firebase deploy --only firestore --project <alias>`; aliases are in `.firebaserc`). Edit the owner email allowlist at the top of the rules first.

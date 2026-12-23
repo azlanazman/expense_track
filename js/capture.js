@@ -4,7 +4,7 @@ import { currentUser } from './state.js';
 import { db } from './firebase.js';
 import { showToast } from './helpers.js';
 import { fetchCaptureKey, saveCaptureKey, removeCaptureKey } from './db.js';
-import { DEMO_EMAIL } from './demo.js';
+import { refreshInbox } from './inbox.js';
 
 const row    = document.getElementById('capture-row');
 const btn    = document.getElementById('btn-capture');
@@ -15,7 +15,7 @@ const fields = document.getElementById('capture-fields');
 const makeBtn = document.getElementById('capture-make');
 const dropBtn = document.getElementById('capture-drop');
 const copySetup = document.getElementById('capture-copy-setup');
-const copyTest  = document.getElementById('capture-copy-test');
+const sendTest  = document.getElementById('capture-send-test');
 
 let key = null;
 let open = false;
@@ -40,7 +40,7 @@ function show() {
   makeBtn.textContent = key ? 'Make a new key' : 'Create capture key';
   dropBtn.hidden = !key;
   copySetup.hidden = !key;
-  copyTest.hidden = !key;
+  sendTest.hidden = !key;
   fields.textContent = '';
   if (!key) return;
   [['Web address', endpoint()], ['Your ID', currentUser.uid], ['Capture key', key]].forEach(([label, val]) => {
@@ -63,7 +63,7 @@ async function copy(text, done) {
 
 export async function renderCapture() {
   if (!row) return;
-  const ok = currentUser && currentUser.email !== DEMO_EMAIL;
+  const ok = !!currentUser;
   row.style.display = ok ? '' : 'none';
   if (!ok) return;
   try { key = await fetchCaptureKey(currentUser.uid); } catch (_) { key = null; }
@@ -100,8 +100,21 @@ copySetup && copySetup.addEventListener('click', () => {
   copy(body('APP NAME', 'NOTIFICATION TITLE', 'NOTIFICATION TEXT', 'YYYY-MM-DD HH:MM'), 'Body copied: replace the 4 CAPITAL words with MacroDroid magic text');
 });
 
-copyTest && copyTest.addEventListener('click', () => key ? copy(
-  `curl -X POST '${endpoint()}' -H 'Content-Type: application/json' -d '` + body('Touch n Go', 'Payment successful', 'You have paid RM1.23 to TEST SHOP', new Date().toISOString().slice(0, 16).replace('T', ' ')) + `'`,
-  'Test command copied: paste it in Terminal') : showToast('Create or reload the capture key first'));
+// Sends one made-up payment exactly the way the phone does: no sign-in, only the key. Done here rather than with a
+// Terminal command so the key never lands in a shell history.
+sendTest && sendTest.addEventListener('click', async () => {
+  if (!key) { showToast('Create or reload the capture key first'); return; }
+  sendTest.disabled = true;
+  try {
+    const res = await fetch(endpoint(), {
+      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
+      body: body('Touch n Go', 'Payment successful', 'You have paid RM1.23 to TEST SHOP', new Date().toISOString().slice(0, 16).replace('T', ' ')),
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    await refreshInbox();
+    showToast('Test payment sent: open + to review, then dismiss it');
+  } catch (e) { console.error(e); showToast('Test failed (are the rules published?)'); }
+  sendTest.disabled = false;
+});
 
 export function clearCapture() { key = null; open = false; if (panel) { panel.hidden = true; fields.textContent = ''; } }

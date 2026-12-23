@@ -1,5 +1,8 @@
-export const fmt  = (n) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const fmt0 = (n) => Math.round(n).toLocaleString(undefined);
+// Always a finite number. Stored values are not type-checked inside arrays by the Firestore rules, and calling
+// toLocaleString() on a string returns it unchanged (HTML included), so every formatter goes through this first.
+export const num  = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+export const fmt  = (n) => num(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const fmt0 = (n) => Math.round(num(n)).toLocaleString(undefined);
 
 export function parseLocalDate(s) { return new Date(s + 'T00:00:00'); }
 

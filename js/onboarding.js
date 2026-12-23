@@ -251,7 +251,7 @@ function renderBalanceRows() {
       <div style="flex:1;font-size:var(--fs-title);font-weight:700">${escapeHtml(acc.name)}</div>
       <div style="display:flex;align-items:center">
         <span style="font-size:var(--fs-body);font-weight:700;color:var(--ink-2);padding-right:6px">RM</span>
-        <input type="text" inputmode="decimal" placeholder="0.00" data-acc-id="${acc.id}"
+        <input type="text" inputmode="decimal" placeholder="0.00" data-acc-id="${escapeHtml(acc.id)}"
           style="width:90px;border:none;border-left:1.5px solid var(--line);outline:none;font:inherit;font-size:var(--fs-title);font-weight:700;text-align:right;padding:2px 0 2px 10px;background:transparent;color:var(--ink);font-variant-numeric:tabular-nums">
       </div>
     </div>`).join('') + (more > 0

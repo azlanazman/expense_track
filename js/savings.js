@@ -1,5 +1,5 @@
 import { currentUser } from './state.js';
-import { fmt, todayString, showToast, escapeHtml } from './helpers.js';
+import { num, fmt, todayString, showToast, escapeHtml } from './helpers.js';
 import { lcdStatic, ledBar } from './tape.js';
 import { fetchSavingsPots, persistSavingsPots, addPotTransaction, deletePotTransactionsByPot, fetchAccounts } from './db.js';
 
@@ -51,7 +51,7 @@ export function renderSavings() {
   const body = document.getElementById('budget-body');
   body.innerHTML = '';
 
-  const total = savState.pots.reduce((s, p) => s + (p.currentBalance || 0), 0);
+  const total = savState.pots.reduce((s, p) => s + num(p.currentBalance), 0);
 
   const np = savState.pots.length;
   const totalCard = document.createElement('div');
@@ -84,8 +84,8 @@ function buildPotCard(pot) {
   const card = document.createElement('div');
   card.className = 'pot-card';
 
-  const bal    = pot.currentBalance || 0;
-  const target = pot.targetAmount   || 0;
+  const bal    = num(pot.currentBalance);
+  const target = num(pot.targetAmount);
   const pct    = target > 0 ? Math.min(100, (bal / target) * 100) : 100;
   const acc    = savState.accounts.find(a => a.id === pot.linkedAccountId);
   const colour = pot.colour || POT_COLOURS[0];
@@ -150,8 +150,8 @@ document.getElementById('ptxn-confirm-btn').addEventListener('click', async () =
   const pot = savState.pots.find(p => p.id === txnPotId);
   if (!pot) return;
 
-  if (txnType === 'withdraw' && amt > (pot.currentBalance || 0)) {
-    showToast(`Max withdraw is RM ${fmt(pot.currentBalance || 0)}`);
+  if (txnType === 'withdraw' && amt > num(pot.currentBalance)) {
+    showToast(`Max withdraw is RM ${fmt(num(pot.currentBalance))}`);
     return;
   }
 
@@ -166,7 +166,7 @@ document.getElementById('ptxn-confirm-btn').addEventListener('click', async () =
       notes: document.getElementById('ptxn-notes').value.trim(),
     });
 
-    pot.currentBalance = (pot.currentBalance || 0) + (txnType === 'contribute' ? amt : -amt);
+    pot.currentBalance = num(pot.currentBalance) + (txnType === 'contribute' ? amt : -amt);
     await savePots();
 
     closeSheet('pot-txn-sheet');

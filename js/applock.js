@@ -1,10 +1,11 @@
 // App lock: asks for the phone's fingerprint (WebAuthn platform authenticator) every time the installed app is
-// opened or returned to after more than 30 seconds. A page refresh while the app is open and unlocked does not ask again. While it is on, the 15-minute idle sign-out is skipped (see app.js), so the person stays
-// signed in and the fingerprint is the gate. The check is on this device only: it keeps people out of an unlocked
+// opened or returned to after more than 30 seconds. It is set up from the installed app, but once set up it also covers
+// the same address in a normal browser tab, because Android shares the sign-in between the two. A page refresh while the
+// app is open and unlocked does not ask again. While it is on, 15 idle minutes lock the app instead of signing out
+// (see app.js), so the person stays signed in and the fingerprint is the gate. The check is on this device only: it keeps people out of an unlocked
 // phone, it does not replace the Firestore rules, which still protect the data on the server.
 // Per-device state lives in localStorage: applock.cred (credential id) and applock.uid (who it belongs to).
 import { currentUser } from './state.js';
-import { DEMO_EMAIL } from './demo.js';
 
 const K_CRED = 'applock.cred', K_UID = 'applock.uid';
 const GRACE_MS = 30_000;   // coming back within this long does not ask again
@@ -55,9 +56,9 @@ export function isLockOn(user = currentUser) {
   return !!read(K_CRED) && (!user || read(K_UID) === user.uid);
 }
 
-// The lock is in force: set up, running as the installed app, and not the demo account
+// The lock is in force: set up on this device, in the installed app or in a browser tab
 export function appLockActive() {
-  return isLockOn() && isStandalone() && currentUser?.email !== DEMO_EMAIL;
+  return isLockOn();
 }
 
 function changed() { document.dispatchEvent(new CustomEvent('applock:changed')); }
@@ -148,7 +149,7 @@ async function tryUnlock(silent) {
 
 // Called from app.js on every sign-in / sign-out
 export function lockOnAuth(user) {
-  if (!user || user.email === DEMO_EMAIL || (read(K_CRED) && read(K_UID) !== user.uid)) {
+  if (!user || (read(K_CRED) && read(K_UID) !== user.uid)) {
     if (read(K_CRED)) disableLock();
     locked = false;
     hideLock();
@@ -156,6 +157,15 @@ export function lockOnAuth(user) {
 }
 
 let hiddenAt = 0, wasLocked = false;
+
+// Lock right now (15 idle minutes with the app left open on screen, see app.js)
+export function lockNow() {
+  if (!appLockActive() || locked) return;
+  locked = true;
+  sess(S_OK, null);
+  showLock();
+  setMsg('Tap Unlock to use your fingerprint.');
+}
 
 function init() {
   const unlock = $('lock-unlock'), out = $('lock-signout');
@@ -171,7 +181,7 @@ function init() {
   });
 
   // Cold start: cover the app before anything else renders. A refresh of an app that is already unlocked stays open.
-  if (read(K_CRED) && isStandalone()) {
+  if (read(K_CRED)) {
     if (isRefreshWhileUnlocked()) sess(S_AWAY, null);
     else { locked = true; sess(S_OK, null); showLock(); tryUnlock(true); }
   }

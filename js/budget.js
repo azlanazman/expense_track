@@ -294,15 +294,15 @@ function buildIncomeSection(income) {
     row.innerHTML = `
       <span class="income-dot" style="background:${INCOME_DOTS[entry.id] || 'var(--ink-3)'}"></span>
       <span class="income-name">${escapeHtml(entry.name)}</span>
-      <button class="income-acc-pill${hasAcc ? ' set' : ''}" type="button" id="income-acc-${entry.id}">
+      <button class="income-acc-pill${hasAcc ? ' set' : ''}" type="button" id="income-acc-${escapeHtml(entry.id)}">
         ${escapeHtml(entry.account || 'Account')}
       </button>
-      <span class="income-val" id="income-val-${entry.id}">
+      <span class="income-val" id="income-val-${escapeHtml(entry.id)}">
         RM ${fmt(entry.amount || 0)}
         <span style="color:var(--ink-3)">${PENCIL_IC}</span>
       </span>`;
     row.querySelector('.income-val').addEventListener('click', () => startIncomeEdit(entry));
-    row.querySelector(`#income-acc-${entry.id}`).addEventListener('click', e => {
+    row.querySelector('.income-acc-pill').addEventListener('click', e => {
       e.stopPropagation();
       openIncomeAccDropdown(entry, row);
     });

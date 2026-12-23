@@ -275,6 +275,16 @@ function isoFromReceived(s) {
   return iso(+m[1], +m[2], +m[3]);
 }
 
+// A one-time code message ("Your TAC is 123456", "123456 is your OTP"). Needs the code itself next to the word, so a
+// payment that only says "never share your TAC" is kept.
+const CODE_WORD = '(?:TAC|OTP|one[- ]time (?:password|passcode|pin|code)|(?:verification|security|authori[sz]ation) code|passcode|kod (?:pengesahan|keselamatan|transaksi))';
+const CODE_AFTER  = new RegExp(`\\b${CODE_WORD}\\b(?: no\\.)?[^\\d\\n.]{0,25}\\b\\d{4,8}\\b(?![.,]\\d)`, 'i');
+const CODE_BEFORE = new RegExp(`\\b\\d{4,8}\\b (?:is|ialah|adalah)\\b[^\\d\\n.]{0,30}\\b${CODE_WORD}\\b`, 'i');
+export function looksLikeSecurityCode(text) {
+  const s = String(text || '');
+  return CODE_AFTER.test(s) || CODE_BEFORE.test(s);
+}
+
 export function parseNotification({ text = '', title = '', app = '', receivedAt = '' } = {}, { cats = [], pays = [], learn = null, today = new Date() } = {}) {
   const body = String(text || ''), head = String(title || '');
   const full = [head, body].filter(Boolean).join('\n');
